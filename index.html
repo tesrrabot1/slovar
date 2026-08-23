@@ -1,0 +1,1606 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="СЦ Словарь">
+    <meta name="theme-color" content="#1a2a6c">
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📦</text></svg>">
+    <link rel="apple-touch-icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📦</text></svg>">
+    <title>СЦ Словарь</title>
+    <!-- Подключаем SheetJS для работы с Excel -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            background: #f5f7fb;
+            color: #1e293b;
+            padding: 12px;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+        .app {
+            max-width: 1100px;
+            width: 100%;
+        }
+
+        .header {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 16px;
+            padding-bottom: 10px;
+            border-bottom: 2px solid #e2e8f0;
+            gap: 8px;
+        }
+        .header h1 {
+            font-size: 24px;
+            font-weight: 700;
+            background: linear-gradient(135deg, #1a2a6c, #2d4373);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .header h1 span {
+            font-size: 26px;
+            -webkit-text-fill-color: initial;
+        }
+        .header-right {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+        .badge-count {
+            background: #e2e8f0;
+            border-radius: 20px;
+            padding: 4px 12px;
+            font-size: 13px;
+            font-weight: 500;
+            color: #475569;
+        }
+        .admin-btn {
+            background: #1a2a6c;
+            color: #fff;
+            border: none;
+            border-radius: 20px;
+            padding: 6px 16px;
+            font-size: 14px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: background 0.2s;
+            white-space: nowrap;
+            min-height: 38px;
+        }
+        .admin-btn:hover {
+            background: #2d4373;
+        }
+        .admin-btn.logout {
+            background: #b91c1c;
+        }
+        .admin-btn.logout:hover {
+            background: #991b1b;
+        }
+
+        .controls {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-bottom: 16px;
+            background: #fff;
+            padding: 14px 16px;
+            border-radius: 14px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+            align-items: center;
+        }
+        .controls .search-wrap {
+            flex: 1;
+            min-width: 160px;
+            position: relative;
+        }
+        .controls .search-wrap input {
+            width: 100%;
+            padding: 10px 14px 10px 36px;
+            border: 1.5px solid #e2e8f0;
+            border-radius: 10px;
+            font-size: 15px;
+            background: #f8fafc;
+            transition: border-color 0.2s;
+            outline: none;
+            min-height: 44px;
+        }
+        .controls .search-wrap input:focus {
+            border-color: #1a2a6c;
+            background: #fff;
+        }
+        .controls .search-wrap .icon {
+            position: absolute;
+            left: 12px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: #94a3b8;
+            font-size: 17px;
+            pointer-events: none;
+        }
+        .controls .filter-wrap select {
+            padding: 10px 14px;
+            border: 1.5px solid #e2e8f0;
+            border-radius: 10px;
+            font-size: 15px;
+            background: #f8fafc;
+            outline: none;
+            min-width: 130px;
+            cursor: pointer;
+            transition: border-color 0.2s;
+            min-height: 44px;
+        }
+        .controls .filter-wrap select:focus {
+            border-color: #1a2a6c;
+            background: #fff;
+        }
+
+        .tabs {
+            display: flex;
+            gap: 4px;
+            margin-bottom: 16px;
+            background: #fff;
+            padding: 6px;
+            border-radius: 14px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+            flex-wrap: wrap;
+        }
+        .tabs button {
+            flex: 1;
+            min-width: 70px;
+            padding: 10px 12px;
+            border: none;
+            background: transparent;
+            border-radius: 10px;
+            font-size: 15px;
+            font-weight: 500;
+            color: #64748b;
+            cursor: pointer;
+            transition: all 0.2s;
+            white-space: nowrap;
+            min-height: 44px;
+        }
+        .tabs button:hover {
+            background: #f1f5f9;
+            color: #1e293b;
+        }
+        .tabs button.active {
+            background: #1a2a6c;
+            color: #fff;
+            box-shadow: 0 2px 8px rgba(26, 42, 108, 0.25);
+        }
+
+        .cards-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+            gap: 16px;
+            margin-bottom: 24px;
+        }
+
+        .card {
+            background: #fff;
+            border-radius: 16px;
+            padding: 16px 18px 18px;
+            box-shadow: 0 2px 12px rgba(0, 0, 0, 0.07);
+            transition: transform 0.15s, box-shadow 0.2s;
+            border: 1px solid #f1f5f9;
+            display: flex;
+            flex-direction: column;
+            position: relative;
+        }
+        .card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.09);
+        }
+        .card .term-row {
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            gap: 8px;
+            margin-bottom: 6px;
+            flex-wrap: wrap;
+        }
+        .card .term {
+            font-size: 17px;
+            font-weight: 700;
+            color: #0f172a;
+            line-height: 1.3;
+            flex: 1;
+        }
+        .card .term-actions {
+            display: flex;
+            gap: 6px;
+            flex-shrink: 0;
+            align-items: center;
+        }
+        .card .speak-btn,
+        .card .delete-btn {
+            background: #f1f5f9;
+            border: none;
+            border-radius: 50%;
+            width: 34px;
+            height: 34px;
+            font-size: 16px;
+            cursor: pointer;
+            transition: background 0.2s, transform 0.1s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #1a2a6c;
+            flex-shrink: 0;
+        }
+        .card .speak-btn:hover {
+            background: #e2e8f0;
+        }
+        .card .delete-btn {
+            color: #b91c1c;
+        }
+        .card .delete-btn:hover {
+            background: #fee2e2;
+        }
+        .card .speak-btn:active,
+        .card .delete-btn:active {
+            transform: scale(0.92);
+        }
+        .card .instruction {
+            background: #f8fafc;
+            border-radius: 10px;
+            padding: 12px 14px;
+            margin-top: 4px;
+            margin-bottom: 10px;
+            border-left: 3px solid #1a2a6c;
+            font-size: 14px;
+            line-height: 1.7;
+            color: #1e293b;
+            white-space: pre-wrap;
+            word-break: break-word;
+        }
+        .card .instruction-label {
+            font-weight: 600;
+            font-size: 12px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            color: #64748b;
+            margin-bottom: 4px;
+            display: block;
+        }
+        .card .definition {
+            font-size: 14px;
+            line-height: 1.6;
+            color: #334155;
+            margin-bottom: 10px;
+            flex: 1;
+        }
+        .card .category-tag {
+            display: inline-block;
+            font-size: 11px;
+            font-weight: 600;
+            color: #1a2a6c;
+            background: #e8edf9;
+            padding: 3px 12px;
+            border-radius: 20px;
+            align-self: flex-start;
+            letter-spacing: 0.3px;
+            margin-top: 2px;
+        }
+        .card .category-tag.общие {
+            background: #e8edf9;
+            color: #1a2a6c;
+        }
+        .card .category-tag.приёмка {
+            background: #dbeafe;
+            color: #1e40af;
+        }
+        .card .category-tag.сортировка {
+            background: #d1fae5;
+            color: #065f46;
+        }
+        .card .category-tag.отгрузка {
+            background: #fef3c7;
+            color: #92400e;
+        }
+        .card .category-tag.возвраты {
+            background: #fee2e2;
+            color: #991b1b;
+        }
+        .card .category-tag.документы {
+            background: #f3e8ff;
+            color: #6b21a8;
+        }
+        .card .category-tag.ячейки {
+            background: #fce7f3;
+            color: #9d174d;
+        }
+        .card .category-tag.инвентаризация {
+            background: #ffedd5;
+            color: #9a3412;
+        }
+
+        .empty-state {
+            grid-column: 1 / -1;
+            text-align: center;
+            padding: 40px 16px;
+            color: #94a3b8;
+            font-size: 16px;
+            background: #fff;
+            border-radius: 16px;
+            border: 2px dashed #e2e8f0;
+        }
+        .empty-state strong {
+            color: #475569;
+        }
+
+        /* admin sections */
+        .admin-section {
+            background: #fff;
+            border-radius: 16px;
+            padding: 20px 18px;
+            box-shadow: 0 2px 12px rgba(0, 0, 0, 0.06);
+            margin-top: 10px;
+            border: 1px solid #f1f5f9;
+            display: none;
+        }
+        .admin-section.visible {
+            display: block;
+        }
+        .admin-section h2 {
+            font-size: 18px;
+            font-weight: 600;
+            margin-bottom: 12px;
+            color: #0f172a;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .admin-section .sub-section {
+            margin-top: 16px;
+            padding-top: 16px;
+            border-top: 1px solid #e2e8f0;
+        }
+        .add-form {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px 16px;
+        }
+        .add-form .full-width {
+            grid-column: 1 / -1;
+        }
+        .add-form label {
+            font-size: 13px;
+            font-weight: 500;
+            color: #475569;
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+        .add-form input,
+        .add-form textarea,
+        .add-form select {
+            padding: 10px 12px;
+            border: 1.5px solid #e2e8f0;
+            border-radius: 10px;
+            font-size: 14px;
+            font-family: inherit;
+            background: #f8fafc;
+            transition: border-color 0.2s;
+            outline: none;
+            width: 100%;
+            min-height: 44px;
+        }
+        .add-form input:focus,
+        .add-form textarea:focus,
+        .add-form select:focus {
+            border-color: #1a2a6c;
+            background: #fff;
+        }
+        .add-form textarea {
+            resize: vertical;
+            min-height: 70px;
+        }
+        .add-form .btn-add {
+            grid-column: 1 / -1;
+            padding: 12px;
+            background: #1a2a6c;
+            color: #fff;
+            border: none;
+            border-radius: 10px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background 0.2s, transform 0.1s;
+            margin-top: 4px;
+            min-height: 48px;
+        }
+        .add-form .btn-add:hover {
+            background: #2d4373;
+        }
+        .add-form .btn-add:active {
+            transform: scale(0.98);
+        }
+        .add-form .btn-add:disabled {
+            background: #94a3b8;
+            cursor: not-allowed;
+        }
+        .add-form .error-msg {
+            grid-column: 1 / -1;
+            color: #dc2626;
+            font-size: 14px;
+            font-weight: 500;
+            min-height: 22px;
+        }
+        .add-form .success-msg {
+            grid-column: 1 / -1;
+            color: #16a34a;
+            font-size: 14px;
+            font-weight: 500;
+            min-height: 22px;
+        }
+
+        /* import styles */
+        .import-area {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+        .import-area .file-upload {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+            align-items: center;
+        }
+        .import-area .file-upload input[type="file"] {
+            display: none;
+        }
+        .import-area .file-upload label {
+            background: #e2e8f0;
+            padding: 10px 20px;
+            border-radius: 10px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: background 0.2s;
+            min-height: 44px;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .import-area .file-upload label:hover {
+            background: #cbd5e1;
+        }
+        .import-area .file-upload .file-name {
+            font-size: 14px;
+            color: #475569;
+        }
+        .import-area .import-btn {
+            background: #1a2a6c;
+            color: #fff;
+            border: none;
+            padding: 10px 24px;
+            border-radius: 10px;
+            font-size: 15px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background 0.2s;
+            min-height: 44px;
+        }
+        .import-area .import-btn:hover {
+            background: #2d4373;
+        }
+        .import-area .import-btn:disabled {
+            background: #94a3b8;
+            cursor: not-allowed;
+        }
+        .import-area textarea {
+            width: 100%;
+            min-height: 120px;
+            padding: 12px;
+            border: 1.5px solid #e2e8f0;
+            border-radius: 10px;
+            font-size: 14px;
+            font-family: inherit;
+            background: #f8fafc;
+            resize: vertical;
+            outline: none;
+            transition: border-color 0.2s;
+        }
+        .import-area textarea:focus {
+            border-color: #1a2a6c;
+            background: #fff;
+        }
+        .import-area .import-result {
+            font-size: 14px;
+            color: #16a34a;
+            min-height: 24px;
+        }
+        .import-area .import-result.error {
+            color: #dc2626;
+        }
+
+        /* modal overlay */
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.5);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 999;
+            backdrop-filter: blur(3px);
+        }
+        .modal-overlay.active {
+            display: flex;
+        }
+        .modal-box {
+            background: #fff;
+            border-radius: 20px;
+            padding: 28px 24px;
+            max-width: 400px;
+            width: 90%;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            text-align: center;
+        }
+        .modal-box h2 {
+            margin-bottom: 14px;
+            font-size: 20px;
+            color: #0f172a;
+        }
+        .modal-box input {
+            width: 100%;
+            padding: 12px 16px;
+            border: 1.5px solid #e2e8f0;
+            border-radius: 10px;
+            font-size: 16px;
+            margin-bottom: 16px;
+            outline: none;
+            transition: border-color 0.2s;
+            min-height: 48px;
+        }
+        .modal-box input:focus {
+            border-color: #1a2a6c;
+        }
+        .modal-box .modal-actions {
+            display: flex;
+            gap: 12px;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+        .modal-box .modal-actions button {
+            padding: 10px 24px;
+            border: none;
+            border-radius: 10px;
+            font-size: 16px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: background 0.2s;
+            min-height: 44px;
+            flex: 1;
+            min-width: 100px;
+        }
+        .modal-box .modal-actions .btn-login {
+            background: #1a2a6c;
+            color: #fff;
+        }
+        .modal-box .modal-actions .btn-login:hover {
+            background: #2d4373;
+        }
+        .modal-box .modal-actions .btn-cancel {
+            background: #e2e8f0;
+            color: #475569;
+        }
+        .modal-box .modal-actions .btn-cancel:hover {
+            background: #cbd5e1;
+        }
+        .modal-box .modal-error {
+            color: #dc2626;
+            font-size: 14px;
+            min-height: 24px;
+            margin-bottom: 10px;
+        }
+
+        @media (max-width: 700px) {
+            body {
+                padding: 8px;
+            }
+            .header h1 {
+                font-size: 20px;
+            }
+            .header h1 span {
+                font-size: 22px;
+            }
+            .controls {
+                flex-direction: column;
+                align-items: stretch;
+                padding: 12px;
+            }
+            .controls .filter-wrap select {
+                width: 100%;
+                min-width: unset;
+            }
+            .tabs button {
+                font-size: 13px;
+                padding: 8px 8px;
+                min-width: 50px;
+                min-height: 40px;
+            }
+            .cards-grid {
+                grid-template-columns: 1fr;
+                gap: 12px;
+            }
+            .card {
+                padding: 14px 14px 16px;
+            }
+            .card .term {
+                font-size: 16px;
+            }
+            .card .speak-btn,
+            .card .delete-btn {
+                width: 32px;
+                height: 32px;
+                font-size: 15px;
+            }
+            .add-form {
+                grid-template-columns: 1fr;
+            }
+            .add-form .full-width {
+                grid-column: 1;
+            }
+            .add-form .btn-add {
+                grid-column: 1;
+            }
+            .add-form .error-msg,
+            .add-form .success-msg {
+                grid-column: 1;
+            }
+            .modal-box {
+                padding: 24px 18px;
+            }
+            .header-right {
+                gap: 6px;
+            }
+            .admin-btn {
+                font-size: 13px;
+                padding: 4px 12px;
+                min-height: 34px;
+            }
+            .badge-count {
+                font-size: 12px;
+                padding: 3px 10px;
+            }
+            .import-area .file-upload {
+                flex-direction: column;
+                align-items: stretch;
+            }
+        }
+        @media (min-width: 701px) and (max-width: 1000px) {
+            .cards-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f5f9;
+            border-radius: 10px;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 10px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+    </style>
+</head>
+<body>
+    <div class="app" id="app">
+        <!-- header -->
+        <header class="header">
+            <h1><span>📦</span> СЦ Словарь</h1>
+            <div class="header-right">
+                <span class="badge-count" id="countBadge">0 терминов</span>
+                <button class="admin-btn" id="adminToggleBtn">Вход</button>
+            </div>
+        </header>
+
+        <!-- controls -->
+        <div class="controls">
+            <div class="search-wrap">
+                <span class="icon">🔍</span>
+                <input type="text" id="searchInput" placeholder="Поиск по терминам, определениям, инструкциям..." autocomplete="off">
+            </div>
+            <div class="filter-wrap">
+                <select id="categoryFilter">
+                    <option value="all">Все категории</option>
+                    <option value="общие">Общие</option>
+                    <option value="приёмка">Приёмка</option>
+                    <option value="сортировка">Сортировка</option>
+                    <option value="отгрузка">Отгрузка</option>
+                    <option value="возвраты">Возвраты</option>
+                    <option value="документы">Документы</option>
+                    <option value="ячейки">Ячейки</option>
+                    <option value="инвентаризация">Инвентаризация</option>
+                </select>
+            </div>
+        </div>
+
+        <!-- tabs -->
+        <div class="tabs" id="tabsContainer">
+            <button class="active" data-tab="all">Все термины</button>
+            <button data-tab="instructions">Инструкции</button>
+            <button data-tab="favorites">Избранное</button>
+        </div>
+
+        <!-- cards -->
+        <div class="cards-grid" id="cardsGrid"></div>
+
+        <!-- admin sections: add + import -->
+        <section class="admin-section" id="adminSection">
+            <!-- Добавление одного термина -->
+            <h2>✏️ Добавить термин</h2>
+            <form class="add-form" id="addForm" autocomplete="off">
+                <label>
+                    Термин *
+                    <input type="text" id="newTerm" placeholder="Например: Штрихкод" required>
+                </label>
+                <label>
+                    Категория *
+                    <select id="newCategory" required>
+                        <option value="общие">Общие</option>
+                        <option value="приёмка">Приёмка</option>
+                        <option value="сортировка">Сортировка</option>
+                        <option value="отгрузка">Отгрузка</option>
+                        <option value="возвраты">Возвраты</option>
+                        <option value="документы">Документы</option>
+                        <option value="ячейки">Ячейки</option>
+                        <option value="инвентаризация">Инвентаризация</option>
+                    </select>
+                </label>
+                <label class="full-width">
+                    Определение *
+                    <textarea id="newDefinition" placeholder="Опишите термин..." required></textarea>
+                </label>
+                <label class="full-width">
+                    Инструкция (пошагово, каждый пункт с новой строки)
+                    <textarea id="newInstruction" placeholder="1. Первый шаг&#10;2. Второй шаг&#10;3. Третий шаг"></textarea>
+                </label>
+                <div class="error-msg" id="formError"></div>
+                <div class="success-msg" id="formSuccess"></div>
+                <button type="submit" class="btn-add" id="addBtn">➕ Добавить термин</button>
+            </form>
+
+            <!-- Импорт массовый -->
+            <div class="sub-section">
+                <h2>📥 Импорт терминов из файла (Excel / CSV / JSON)</h2>
+                <div class="import-area">
+                    <div class="file-upload">
+                        <label for="fileInput">📂 Выбрать файл</label>
+                        <input type="file" id="fileInput" accept=".xlsx,.xls,.csv,.tsv,.txt,.json">
+                        <span class="file-name" id="fileName">Файл не выбран</span>
+                        <button class="import-btn" id="importBtn">Загрузить и импортировать</button>
+                    </div>
+                    <div>
+                        <label style="font-weight:500;display:block;margin-bottom:4px;">Или вставьте данные в формате CSV/TSV/JSON (каждая строка — термин):</label>
+                        <textarea id="importText" placeholder="term,definition,instruction,category&#10;Термин1,Описание1,Инструкция1,общие&#10;Термин2,Описание2,,сортировка"></textarea>
+                    </div>
+                    <button class="import-btn" id="importTextBtn">Импортировать из текста</button>
+                    <div class="import-result" id="importResult"></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- modal for login -->
+        <div class="modal-overlay" id="loginModal">
+            <div class="modal-box">
+                <h2>🔐 Вход для администратора</h2>
+                <div class="modal-error" id="modalError"></div>
+                <input type="password" id="adminPassword" placeholder="Введите пароль" autocomplete="off">
+                <div class="modal-actions">
+                    <button class="btn-cancel" id="modalCancel">Отмена</button>
+                    <button class="btn-login" id="modalLogin">Войти</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ============================================================
+        // DATA — извлечено из документа
+        // ============================================================
+        const TERMS_DATA = [{
+            term: "XDOCK",
+            definition: "Работа кладовщиков РЦ и работа XDOCK поставками в ПИ",
+            instruction: "",
+            category: "общие"
+        }, {
+            term: "РЦ",
+            definition: "Распределительный центр — склад, на котором принимаются и перераспределяются поставки между маршрутами передвижения.",
+            instruction: "",
+            category: "общие"
+        }, {
+            term: "ТСД",
+            definition: "Терминал сбора данных — портативный компьютер со встроенным сканером штрихкодов.",
+            instruction: "",
+            category: "общие"
+        }, {
+            term: "Инфо-лист",
+            definition: "Основная маркировка от поставщика, содержащая основную информацию по поставке, необходимую для контроля приёма поставки на склад.",
+            instruction: "",
+            category: "приёмка"
+        }, {
+            term: "Палета",
+            definition: "Собранный на евро-поддон товар с параметрами 800×1200, высотой не более 180 см, массой не более 600 кг, обмотанный стрейтч-плёнкой не менее чем в 3 слоя и закреплённым на него инфо-листом. Товар не должен выходить за границы поддона.",
+            instruction: "",
+            category: "общие"
+        }, {
+            term: "Короб",
+            definition: "Картонная коробка с товарами, на которой закреплён инфо-лист.",
+            instruction: "",
+            category: "общие"
+        }, {
+            term: "Микс-палета",
+            definition: "Собранная на складе палета с коробами из разных поставок, имеющая маркировку ЛОТа.",
+            instruction: "",
+            category: "общие"
+        }, {
+            term: "ЛОТ",
+            definition: "Сгенерированный QR-код для микс-палеты. Уникальный для каждой микс-палеты.",
+            instruction: "",
+            category: "общие"
+        }, {
+            term: "XDOC-баркод",
+            definition: "Штрихкод-маркировка, необходимая для работы с палетой или коробом, в которую при помощи ТСД вшивается инфо-лист.",
+            instruction: "",
+            category: "общие"
+        }, {
+            term: "Ячейка",
+            definition: "Специально отведённая зона для хранения палеты, которой присвоено название и QR-код.",
+            instruction: "",
+            category: "ячейки"
+        }, {
+            term: "SHIP",
+            definition: "Ячейка подготовки к отгрузке.",
+            instruction: "",
+            category: "ячейки"
+        }, {
+            term: "ПИ",
+            definition: "Партнёрский интерфейс — онлайн-система, в которой создаются ячейки, отгружаются и принимаются поставки и т.п.",
+            instruction: "",
+            category: "общие"
+        }, {
+            term: "Возвраты",
+            definition: "Работа с возвратами — весь комплекс операций по приёму, сортировке и отгрузке товаров, возвращённых от клиентов или партнёров.",
+            instruction: "",
+            category: "возвраты"
+        }, {
+            term: "Предсортировка",
+            definition: "Процесс распределения товаров по столам или тележкам для дальнейшей сортировки.",
+            instruction: "",
+            category: "сортировка"
+        }, {
+            term: "Сортировка",
+            definition: "Процесс распределения заказов по палетам/ячейкам. Задача сотрудника на этом участке — сканировать штрих-коды заказов и размещать их в ячейках, указанных ТСД, а также системно закреплять эти заказы за соответствующей ячейкой.",
+            instruction: "",
+            category: "сортировка"
+        }, {
+            term: "Типы ячеек",
+            definition: "PLT — ячейки палетного хранения для крупногабаритных заказов. STL — ячейки стеллажного хранения для мелкогабаритных и среднегабаритных заказов. XLT — ячейки палетного хранения для негабаритных заказов. SGT — ячейки стеллажного хранения для среднегабаритных заказов.",
+            instruction: "",
+            category: "ячейки"
+        }, {
+            term: "Отгрузка возвратов по направлениям",
+            definition: "Процесс, в ходе которого палеты с товарами или ЛОТы, подлежащие возврату, подготавливаются к отгрузке на другой СЦ или ФФЦ.",
+            instruction: "1. При помощи ТСД поменять статус ЛОТов на «Готов к отгрузке».\n2. Переместить ЛОТы в ячейку отгрузки.\n3. Зайти в систему (ПИ) и выгрузить уникальный QR-код для отгрузки.\n4. При помощи ТСД отгрузить палеты с возвратами и загрузить их в прибывшее за ними авто.",
+            category: "возвраты"
+        }, {
+            term: "Инвентаризация",
+            definition: "Процесс сверки фактического наличия товаров на складе с данными, которые записаны в системе учёта (ПИ / ТСД).",
+            instruction: "",
+            category: "инвентаризация"
+        }, {
+            term: "Работа с документами",
+            definition: "Два окна с наименованиями: «Приёмка с пересчётом» и «Приёмка без пересчёта». С пересчётом — сотрудники склада сканируют каждый заказ, тем самым производят системный пересчёт посылок. Без пересчёта — поставщик передаёт заказы сотруднику склада без сканирования.",
+            instruction: "",
+            category: "документы"
+        }, {
+            term: "АПП",
+            definition: "Акт приёма-передачи — документ, подтверждающий передачу посылок от поставщика на СЦ.",
+            instruction: "",
+            category: "документы"
+        }, {
+            term: "ЭАПП",
+            definition: "Электронный акт приёма-передачи — используется для замены бумажного акта приёма-передачи (АПП).",
+            instruction: "",
+            category: "документы"
+        }, {
+            term: "Транспортная накладная (ТрН)",
+            definition: "Документ, который используется для отслеживания перемещения товаров от отправителя к получателю с помощью перевозчика.",
+            instruction: "",
+            category: "документы"
+        }, {
+            term: "ЭТрН",
+            definition: "Электронная транспортная накладная — документ, который используется для отслеживания перемещения товаров от отправителя к получателю с помощью перевозчика.",
+            instruction: "",
+            category: "документы"
+        }, {
+            term: "Магистральные перевозки",
+            definition: "Перемещение груза между складами.",
+            instruction: "",
+            category: "общие"
+        }, {
+            term: "Контроль ВГХ",
+            definition: "Контроль весогабаритных характеристик — процесс проверки и подтверждения точных физических параметров товара (веса, длины, ширины и высоты) на складе. Нужен, чтобы система управления складом (WMS) и сотрудники работали с достоверными данными, а не с приблизительными.",
+            instruction: "",
+            category: "общие"
+        }, {
+            term: "FBY-поставки",
+            definition: "Заказы, доставленные со склада Яндекс Маркета.",
+            instruction: "",
+            category: "приёмка"
+        }, {
+            term: "DWS",
+            definition: "Dimensioning, Weighing, and Scanning — системы для измерения, взвешивания и сканирования в логистике. Фиксируют габариты и вес посылок, оптимизируя управление запасами и отгрузками.",
+            instruction: "",
+            category: "общие"
+        }, {
+            term: "Карготипы",
+            definition: "S — сумма сторон меньше 80 см и вес меньше 2 кг. M — сумма сторон от 80 до 140 см и вес от 2 кг до 15 кг. L — сумма сторон больше 140 см и вес больше 15 кг.",
+            instruction: "",
+            category: "общие"
+        }, {
+            term: "Последняя миля",
+            definition: "Заключительный этап доставки товара от сортировочного центра до конечного получателя.",
+            instruction: "",
+            category: "отгрузка"
+        }, {
+            term: "Средняя миля",
+            definition: "Этап логистической цепочки, на котором грузы перемещаются между крупными распределительными центрами (складами, сортировочными центрами, фулфилмент-центрами). Это перевозка не от поставщика на склад и не от склада к клиенту, а между складами внутри одной логистической сети.",
+            instruction: "",
+            category: "отгрузка"
+        }, {
+            term: "Приёмка",
+            definition: "Процесс системного и физического принятия поставки на склад. Или: процесс, при котором поставщик или его представитель передаёт заказы на СЦ Маркета для их последующей доставки до клиента.",
+            instruction: "",
+            category: "приёмка"
+        }, {
+            term: "Инфоскан",
+            definition: "Функционал в ТСД, который позволяет получить подробную информацию о грузоместах. Отсканировав штрих-код посылки или QR-код ЛОТа, ТСД укажет всю имеющуюся информацию о них.",
+            instruction: "",
+            category: "общие"
+        }, {
+            term: "Сортировка (ячейки хранения)",
+            definition: "Процесс распределения товаров (заказов, посылок, грузомест) по направлениям (маршрутам, зонам, складам, курьерам) в соответствии с их конечным пунктом назначения. Для палет: PLT — крупногабаритные, XLT — негабаритные. Для стеллажей: STL — мелкогабаритные и среднегабаритные, SGT — среднегабаритные.",
+            instruction: "",
+            category: "сортировка"
+        }, {
+            term: "Потоварная сортировка",
+            definition: "Процесс, когда на ФФЦ заказы для разных получателей упаковывают в один короб. По прибытию поставки на СЦ средней мили, паллет с такими заказами отвозят в зону сортировки мелкогабаритного товара (МГТ), и каждый короб сортируют по направлению.",
+            instruction: "",
+            category: "сортировка"
+        }, {
+            term: "Зона «KUV» (курьерский веер)",
+            definition: "Выделенная зона на сортировочном центре, предназначенная для приёмки и предварительной сортировки (предсортировки) мелкогабаритных заказов, которые впоследствии будут переданы курьерам для доставки конечным получателям («последняя миля»). Делится на 2 станции: KUVS1 Стол 1 (первичная приёмка) и KUVS1 Стол 2 (предсортировка в тележки).",
+            instruction: "",
+            category: "сортировка"
+        }, {
+            term: "Зона батчевания",
+            definition: "Участок сортировочного центра, где заказы группируются в батчи (мешки) по одному направлению или маршруту для последующей передачи курьерам (последняя миля).",
+            instruction: "",
+            category: "сортировка"
+        }, {
+            term: "Зона «Смузи»",
+            definition: "Участок сортировочного центра для обработки срочных заказов, которые курьер забирает несколько раз за смену, потому что пункты назначения находятся рядом со складом.",
+            instruction: "",
+            category: "сортировка"
+        }, {
+            term: "Сортировка в CART",
+            definition: "Завершающий этап сортировки заказов на СЦ, который происходит после того, как товары прошли предварительную сортировку в зоне KUV или VMK.",
+            instruction: "",
+            category: "сортировка"
+        }, {
+            term: "Зона «VMK» (Веер Магистраль-Курьерка)",
+            definition: "Участок, который объединяет обработку двух типов потоков. Действует как гибрид стандартного курьерского веера и магистрального направления, позволяя распределять заказы как на местные курьерские маршруты, так и на отправку в другие центры, не перемещая их между разными зонами. Отличие от KUV — наличие дополнительного функционала или стола для сортировки магистральных заказов. Делится на 2 станции: VMKS1 Стол 1 (первичная приёмка) и VMKS1 Стол 2 (предсортировка в тележки и палеты).",
+            instruction: "",
+            category: "сортировка"
+        }, {
+            term: "Обезличенный ЛОТ",
+            definition: "Этикетка с QR-кодом, которая объединяет в себя заказы одного направления. Например, если первый вложенный заказ будет по маршруту «53», то далее в этот ЛОТ можно будет размещать только заказы, принадлежащие этому маршруту.",
+            instruction: "",
+            category: "общие"
+        }, {
+            term: "Зона МГТ (малогабаритный товар)",
+            definition: "Участок сортировочного центра, предназначенный для обработки мелкогабаритных товаров (небольших коробок, пакетов, посылок).",
+            instruction: "=== ЭТАП 1: Предсортировка ===\n1. Кладовщик берёт посылку.\n2. Сканирует ШК в ТСД.\n3. ТСД показывает номер ячейки (например, «Ячейка 7»).\n4. Кладовщик определяет, к какому столу относится эта ячейка.\n5. Кладовщик кладёт посылку на соответствующий стол.\n\n=== ЭТАП 2: Сортировка (столы 1-2) ===\n1. Кладовщик берёт посылку со стола (Стол 1 или Стол 2).\n2. Сканирует ШК в ТСД.\n3. ТСД показывает точный номер ячейки (например, «Ячейка 7»).\n4. Кладовщик определяет интервал.\n5. Кладовщик кладёт посылку на соответствующий стол.\n\n=== ЭТАП 3: Коррекция ===\n1. Кладовщик берёт посылку со стола (с определённым интервалом).\n2. Сканирует ШК в ТСД (или уже знает направление).\n3. ТСД показывает конечное направление (батч, смузи, МК, VOZ).\n4. Кладовщик кладёт посылку в нужный мешок, тележку или ячейку.\n5. Посылка готова к отгрузке курьеру или на следующий этап.\n\nСтолы для сортировки: Стол 1 — ячейки 1–10, Стол 2 — ячейки 11–20.\nИнтервалы для коррекции: 1-5, 6-10, 11-15, 16-20 — сортировка по логистическим маршрутам (батч, смузи, МК, возвраты).",
+            category: "сортировка"
+        }, {
+            term: "Зона СГТ (среднегабаритный товар)",
+            definition: "Участок сортировочного центра, предназначенный для обработки среднегабаритных товаров (коробок среднего размера).",
+            instruction: "=== ЭТАП 1: Предсортировка ===\n1. Кладовщик берёт посылку.\n2. Сканирует ШК в ТСД.\n3. ТСД показывает номер ячейки (например, «Ячейка 7»).\n4. Кладовщик определяет, к какому столу относится эта ячейка.\n5. Кладовщик кладёт посылку на соответствующий стол.\n\nСтолы для предсортировки: Стол 1 — ячейки 1–5, Стол 2 — ячейки 6–10, Стол 3 — ячейки 11–15, Стол 4 — ячейки 16–20.\n\n=== ЭТАП 2: Сортировка по направлениям ===\n1. Кладовщик берёт посылку со стола (любого интервала).\n2. Сканирует ШК в ТСД.\n3. ТСД показывает: цвет — оранжевый (батч) или фиолетовый (смузи); буквы — МК (ячейка курьера), VOZ (возврат) или название направления.\n4. Кладовщик определяет конечный пункт: Батч → несёт в мешок (зону батчевания); Смузи → несёт в тележку X/Y (зону WYD); МК → несёт в ячейку курьера (CART); VOZ → несёт в зону возвратов.\n5. Кладовщик кладёт посылку в нужное место.\n6. Посылка готова к отгрузке.",
+            category: "сортировка"
+        }, {
+            term: "Зона КГТ/НГТ (крупногабаритный / негабаритный товар)",
+            definition: "Участок сортировочного центра, предназначенный для обработки крупногабаритных (КГТ) и негабаритных (НГТ) товаров. В отличие от зон МГТ и СГТ, где есть несколько этапов сортировки, здесь весь процесс сведён к одному действию: сортировка по направлениям.",
+            instruction: "1. Кладовщик берёт товар (КГТ или НГТ) с палеты или из тележки.\n2. Сканирует ШК в ТСД.\n3. ТСД показывает направление: оранжевый = батч (мешок); фиолетовый = смузи (тележка X/Y); МК = ячейка курьера; VOZ = возврат; название СЦ/ФФЦ = средняя миля.\n4. Кладовщик определяет конечный пункт: Батч → кладёт на палету/в сетку для батчей; Смузи → кладёт в тележку X или Y; МК → кладёт в ячейку курьера; VOZ → увозит в зону возвратов; На СЦ/ФФЦ → кладёт на палету (ЛОТ) для отправки.\n5. Кладовщик кладёт товар в нужное место.\n6. Товар готов к отгрузке.",
+            category: "сортировка"
+        }, {
+            term: "Засыл",
+            definition: "Размещение посылки по неправильному направлению.",
+            instruction: "",
+            category: "сортировка"
+        }, {
+            term: "Баланс ячейки",
+            definition: "Количество товаров (грузомест), которое должно лежать в ячейке по данным системы, в сравнении с тем, что там лежит физически. Если баланс нарушен (например, в системе 10, а на месте 9) — это сигнал к инвентаризации или поиску потерянного товара.",
+            instruction: "",
+            category: "ячейки"
+        }];
+
+        // ============================================================
+        // STATE
+        // ============================================================
+        const STORAGE_KEY = 'sc_terms_data';
+        const ADMIN_KEY = 'sc_admin';
+        const ADMIN_PASSWORD = 'SuperTest09'; // можно сменить
+
+        let terms = [];
+        let currentTab = 'all';
+        let searchQuery = '';
+        let categoryFilter = 'all';
+        let isAdmin = false;
+
+        // ============================================================
+        // INIT
+        // ============================================================
+        function loadTerms() {
+            const stored = localStorage.getItem(STORAGE_KEY);
+            if (stored) {
+                try {
+                    const parsed = JSON.parse(stored);
+                    if (Array.isArray(parsed) && parsed.length) {
+                        terms = parsed;
+                        return;
+                    }
+                } catch (_) { /* ignore */ }
+            }
+            terms = JSON.parse(JSON.stringify(TERMS_DATA));
+            saveTerms();
+        }
+
+        function saveTerms() {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(terms));
+        }
+
+        function loadAdminStatus() {
+            const stored = localStorage.getItem(ADMIN_KEY);
+            isAdmin = (stored === 'true');
+            updateAdminUI();
+        }
+
+        function setAdminStatus(status) {
+            isAdmin = status;
+            localStorage.setItem(ADMIN_KEY, status ? 'true' : 'false');
+            updateAdminUI();
+        }
+
+        function updateAdminUI() {
+            const btn = document.getElementById('adminToggleBtn');
+            const section = document.getElementById('adminSection');
+            if (isAdmin) {
+                btn.textContent = 'Выйти';
+                btn.classList.add('logout');
+                section.classList.add('visible');
+            } else {
+                btn.textContent = 'Вход';
+                btn.classList.remove('logout');
+                section.classList.remove('visible');
+            }
+        }
+
+        // ============================================================
+        // RENDER
+        // ============================================================
+        function getFilteredTerms() {
+            let result = terms.slice();
+
+            if (currentTab === 'instructions') {
+                result = result.filter(t => t.instruction && t.instruction.trim().length > 0);
+            } else if (currentTab === 'favorites') {
+                result = result.filter(t => t.instruction && t.instruction.trim().length > 0);
+            }
+
+            if (categoryFilter !== 'all') {
+                result = result.filter(t => t.category === categoryFilter);
+            }
+
+            if (searchQuery.trim()) {
+                const q = searchQuery.trim().toLowerCase();
+                result = result.filter(t =>
+                    t.term.toLowerCase().includes(q) ||
+                    t.definition.toLowerCase().includes(q) ||
+                    (t.instruction && t.instruction.toLowerCase().includes(q))
+                );
+            }
+
+            return result;
+        }
+
+        function render() {
+            const grid = document.getElementById('cardsGrid');
+            const filtered = getFilteredTerms();
+            const count = filtered.length;
+
+            document.getElementById('countBadge').textContent = terms.length + ' терминов';
+
+            if (count === 0) {
+                grid.innerHTML = `
+                    <div class="empty-state">
+                        <strong>Ничего не найдено</strong><br>
+                        Попробуйте изменить параметры поиска или фильтра.
+                    </div>
+                `;
+                return;
+            }
+
+            let html = '';
+            for (const item of filtered) {
+                const catClass = item.category || 'общие';
+                const hasInst = item.instruction && item.instruction.trim().length > 0;
+                const instText = hasInst ? item.instruction : '';
+                const termEnc = escapeHtml(item.term);
+                const defEnc = escapeHtml(item.definition);
+
+                html += `
+                    <div class="card" data-term="${termEnc}" data-index="${terms.indexOf(item)}">
+                        <div class="term-row">
+                            <span class="term">${termEnc}</span>
+                            <div class="term-actions">
+                                <button class="speak-btn" title="Озвучить определение" data-term="${termEnc}" data-def="${defEnc}">🔊</button>
+                                ${isAdmin ? `<button class="delete-btn" title="Удалить термин" data-term="${termEnc}">🗑️</button>` : ''}
+                            </div>
+                        </div>
+                        ${hasInst ? `<div class="instruction"><span class="instruction-label">📋 Инструкция</span>${escapeHtml(instText)}</div>` : ''}
+                        <div class="definition">${defEnc}</div>
+                        <span class="category-tag ${catClass}">${escapeHtml(catClass.charAt(0).toUpperCase() + catClass.slice(1))}</span>
+                    </div>
+                `;
+            }
+            grid.innerHTML = html;
+
+            document.querySelectorAll('.speak-btn').forEach(btn => {
+                btn.addEventListener('click', function(e) {
+                    e.stopPropagation();
+                    const term = this.dataset.term;
+                    const def = this.dataset.def;
+                    speak(term, def);
+                });
+            });
+
+            document.querySelectorAll('.delete-btn').forEach(btn => {
+                btn.addEventListener('click', function(e) {
+                    e.stopPropagation();
+                    const term = this.dataset.term;
+                    if (confirm(`Удалить термин «${term}»?`)) {
+                        deleteTerm(term);
+                    }
+                });
+            });
+        }
+
+        function escapeHtml(text) {
+            if (!text) return '';
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        // ============================================================
+        // DELETE TERM
+        // ============================================================
+        function deleteTerm(term) {
+            const index = terms.findIndex(t => t.term === term);
+            if (index === -1) return;
+            terms.splice(index, 1);
+            saveTerms();
+            render();
+        }
+
+        // ============================================================
+        // SPEECH
+        // ============================================================
+        function speak(term, definition) {
+            if (!window.speechSynthesis) {
+                alert('Ваш браузер не поддерживает синтез речи.');
+                return;
+            }
+            window.speechSynthesis.cancel();
+            const utterance = new SpeechSynthesisUtterance(term + '. ' + definition);
+            utterance.lang = 'ru-RU';
+            utterance.rate = 0.92;
+            utterance.pitch = 1;
+            utterance.volume = 1;
+            window.speechSynthesis.speak(utterance);
+        }
+
+        // ============================================================
+        // ADD TERM (single)
+        // ============================================================
+        function addTerm(term, definition, instruction, category) {
+            if (!isAdmin) {
+                return { success: false, msg: 'Доступ запрещён. Войдите как администратор.' };
+            }
+            const trimmed = term.trim();
+            if (!trimmed) return { success: false, msg: 'Введите термин.' };
+            if (!definition.trim()) return { success: false, msg: 'Введите определение.' };
+
+            const exists = terms.some(t => t.term.toLowerCase() === trimmed.toLowerCase());
+            if (exists) {
+                return { success: false, msg: 'Термин с таким названием уже существует.' };
+            }
+
+            terms.push({
+                term: trimmed,
+                definition: definition.trim(),
+                instruction: instruction ? instruction.trim() : '',
+                category: category || 'общие'
+            });
+            saveTerms();
+            return { success: true, msg: 'Термин успешно добавлен!' };
+        }
+
+        // ============================================================
+        // IMPORT (bulk)
+        // ============================================================
+        function importTermsFromArray(newTerms) {
+            let added = 0;
+            let skipped = 0;
+            const result = [];
+            for (const item of newTerms) {
+                const term = item.term?.trim();
+                const definition = item.definition?.trim();
+                if (!term || !definition) continue;
+                // check duplicate
+                if (terms.some(t => t.term.toLowerCase() === term.toLowerCase())) {
+                    skipped++;
+                    continue;
+                }
+                terms.push({
+                    term: term,
+                    definition: definition,
+                    instruction: (item.instruction || '').trim(),
+                    category: (item.category || 'общие').trim() || 'общие'
+                });
+                added++;
+            }
+            if (added > 0) {
+                saveTerms();
+                render();
+                return { added, skipped };
+            } else {
+                return { added: 0, skipped };
+            }
+        }
+
+        function parseCSV(text, delimiter = ',') {
+            const lines = text.split(/\r?\n/).filter(line => line.trim() !== '');
+            if (lines.length === 0) return [];
+            // detect header
+            const header = lines[0].split(delimiter).map(h => h.trim().toLowerCase());
+            const data = [];
+            for (let i = 1; i < lines.length; i++) {
+                const cols = lines[i].split(delimiter).map(c => c.trim());
+                const obj = {};
+                header.forEach((h, idx) => {
+                    obj[h] = cols[idx] || '';
+                });
+                // map to our fields
+                const term = obj.term || obj.термин || '';
+                const definition = obj.definition || obj.определение || '';
+                const instruction = obj.instruction || obj.инструкция || '';
+                const category = obj.category || obj.категория || '';
+                if (term && definition) {
+                    data.push({ term, definition, instruction, category });
+                }
+            }
+            return data;
+        }
+
+        function parseJSON(text) {
+            try {
+                const parsed = JSON.parse(text);
+                if (!Array.isArray(parsed)) throw new Error('not array');
+                return parsed.filter(item => item.term && item.definition);
+            } catch (_) {
+                return [];
+            }
+        }
+
+        function parseImportText(text) {
+            // try JSON first
+            if (text.trim().startsWith('[') || text.trim().startsWith('{')) {
+                const jsonData = parseJSON(text);
+                if (jsonData.length > 0) return jsonData;
+            }
+            // try CSV with different delimiters
+            const delimiters = [',', '\t', ';'];
+            let bestData = [];
+            for (const delim of delimiters) {
+                const data = parseCSV(text, delim);
+                if (data.length > bestData.length) {
+                    bestData = data;
+                }
+            }
+            return bestData;
+        }
+
+        // ============================================================
+        // AUTH MODAL
+        // ============================================================
+        function showLoginModal() {
+            document.getElementById('loginModal').classList.add('active');
+            document.getElementById('adminPassword').value = '';
+            document.getElementById('modalError').textContent = '';
+            document.getElementById('adminPassword').focus();
+        }
+
+        function hideLoginModal() {
+            document.getElementById('loginModal').classList.remove('active');
+        }
+
+        function handleLogin() {
+            const input = document.getElementById('adminPassword');
+            const error = document.getElementById('modalError');
+            if (input.value === ADMIN_PASSWORD) {
+                setAdminStatus(true);
+                hideLoginModal();
+                render();
+            } else {
+                error.textContent = 'Неверный пароль. Попробуйте снова.';
+                input.value = '';
+                input.focus();
+            }
+        }
+
+        // ============================================================
+        // DOM REFS & EVENTS
+        // ============================================================
+        const searchInput = document.getElementById('searchInput');
+        const categoryFilterEl = document.getElementById('categoryFilter');
+        const tabsContainer = document.getElementById('tabsContainer');
+        const addForm = document.getElementById('addForm');
+        const newTerm = document.getElementById('newTerm');
+        const newDefinition = document.getElementById('newDefinition');
+        const newInstruction = document.getElementById('newInstruction');
+        const newCategory = document.getElementById('newCategory');
+        const formError = document.getElementById('formError');
+        const formSuccess = document.getElementById('formSuccess');
+        const adminToggleBtn = document.getElementById('adminToggleBtn');
+
+        const fileInput = document.getElementById('fileInput');
+        const fileName = document.getElementById('fileName');
+        const importBtn = document.getElementById('importBtn');
+        const importText = document.getElementById('importText');
+        const importTextBtn = document.getElementById('importTextBtn');
+        const importResult = document.getElementById('importResult');
+
+        // search
+        searchInput.addEventListener('input', function() {
+            searchQuery = this.value;
+            render();
+        });
+
+        // category filter
+        categoryFilterEl.addEventListener('change', function() {
+            categoryFilter = this.value;
+            render();
+        });
+
+        // tabs
+        tabsContainer.addEventListener('click', function(e) {
+            const btn = e.target.closest('button');
+            if (!btn) return;
+            const tab = btn.dataset.tab;
+            if (!tab) return;
+            document.querySelectorAll('.tabs button').forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+            currentTab = tab;
+            render();
+        });
+
+        // add single
+        addForm.addEventListener('submit', function(e) {
+            e.preventDefault();
+            formError.textContent = '';
+            formSuccess.textContent = '';
+
+            if (!isAdmin) {
+                formError.textContent = 'Только администратор может добавлять термины. Войдите.';
+                return;
+            }
+
+            const termVal = newTerm.value.trim();
+            const defVal = newDefinition.value.trim();
+            const instVal = newInstruction.value.trim();
+            const catVal = newCategory.value;
+
+            if (!termVal) {
+                formError.textContent = 'Введите термин.';
+                return;
+            }
+            if (!defVal) {
+                formError.textContent = 'Введите определение.';
+                return;
+            }
+
+            const result = addTerm(termVal, defVal, instVal, catVal);
+            if (result.success) {
+                formSuccess.textContent = result.msg;
+                newTerm.value = '';
+                newDefinition.value = '';
+                newInstruction.value = '';
+                newCategory.value = 'общие';
+                render();
+                setTimeout(() => { formSuccess.textContent = ''; }, 3000);
+            } else {
+                formError.textContent = result.msg;
+                setTimeout(() => { formError.textContent = ''; }, 4000);
+            }
+        });
+
+        // admin toggle
+        adminToggleBtn.addEventListener('click', function() {
+            if (isAdmin) {
+                setAdminStatus(false);
+                render();
+            } else {
+                showLoginModal();
+            }
+        });
+
+        // modal
+        document.getElementById('modalLogin').addEventListener('click', handleLogin);
+        document.getElementById('modalCancel').addEventListener('click', hideLoginModal);
+        document.getElementById('adminPassword').addEventListener('keydown', function(e) {
+            if (e.key === 'Enter') handleLogin();
+            if (e.key === 'Escape') hideLoginModal();
+        });
+        document.getElementById('loginModal').addEventListener('click', function(e) {
+            if (e.target === this) hideLoginModal();
+        });
+
+        // file input
+        fileInput.addEventListener('change', function() {
+            if (this.files.length > 0) {
+                fileName.textContent = this.files[0].name;
+            } else {
+                fileName.textContent = 'Файл не выбран';
+            }
+        });
+
+        // import from file
+        importBtn.addEventListener('click', function() {
+            if (!isAdmin) {
+                importResult.textContent = 'Ошибка: доступ только для администратора.';
+                importResult.className = 'import-result error';
+                return;
+            }
+            const file = fileInput.files[0];
+            if (!file) {
+                importResult.textContent = 'Выберите файл.';
+                importResult.className = 'import-result error';
+                return;
+            }
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                const content = e.target.result;
+                let data = [];
+                const ext = file.name.split('.').pop().toLowerCase();
+
+                // Если Excel — используем XLSX
+                if ((ext === 'xlsx' || ext === 'xls') && typeof XLSX !== 'undefined') {
+                    try {
+                        const workbook = XLSX.read(content, { type: 'array' });
+                        const firstSheet = workbook.Sheets[workbook.SheetNames[0]];
+                        const json = XLSX.utils.sheet_to_json(firstSheet);
+                        // преобразуем
+                        data = json.map(row => {
+                            // ищем колонки по разным вариантам
+                            const term = row['term'] || row['Термин'] || row['термин'] || '';
+                            const definition = row['definition'] || row['Определение'] || row['определение'] || '';
+                            const instruction = row['instruction'] || row['Инструкция'] || row['инструкция'] || '';
+                            const category = row['category'] || row['Категория'] || row['категория'] || '';
+                            return { term, definition, instruction, category };
+                        }).filter(item => item.term && item.definition);
+                    } catch (err) {
+                        importResult.textContent = 'Ошибка чтения Excel: ' + err.message;
+                        importResult.className = 'import-result error';
+                        return;
+                    }
+                } else {
+                    // иначе пробуем как текст
+                    const text = content;
+                    if (ext === 'json') {
+                        data = parseJSON(text);
+                    } else {
+                        data = parseImportText(text);
+                    }
+                }
+
+                if (data.length === 0) {
+                    importResult.textContent = 'Не удалось распознать данные. Проверьте формат (Excel, CSV, TSV, JSON).';
+                    importResult.className = 'import-result error';
+                    return;
+                }
+                const result = importTermsFromArray(data);
+                importResult.textContent = `✅ Импортировано: ${result.added} терминов. Пропущено дубликатов: ${result.skipped}.`;
+                importResult.className = 'import-result';
+                fileInput.value = '';
+                fileName.textContent = 'Файл не выбран';
+                render();
+            };
+            // читаем как ArrayBuffer для Excel, иначе как текст
+            if (file.name.match(/\.(xlsx|xls)$/i)) {
+                reader.readAsArrayBuffer(file);
+            } else {
+                reader.readAsText(file, 'UTF-8');
+            }
+        });
+
+        // import from textarea
+        importTextBtn.addEventListener('click', function() {
+            if (!isAdmin) {
+                importResult.textContent = 'Ошибка: доступ только для администратора.';
+                importResult.className = 'import-result error';
+                return;
+            }
+            const text = importText.value.trim();
+            if (!text) {
+                importResult.textContent = 'Введите данные для импорта.';
+                importResult.className = 'import-result error';
+                return;
+            }
+            const data = parseImportText(text);
+            if (data.length === 0) {
+                importResult.textContent = 'Не удалось распознать данные. Проверьте формат (CSV, TSV, JSON).';
+                importResult.className = 'import-result error';
+                return;
+            }
+            const result = importTermsFromArray(data);
+            importResult.textContent = `✅ Импортировано: ${result.added} терминов. Пропущено дубликатов: ${result.skipped}.`;
+            importResult.className = 'import-result';
+            importText.value = '';
+            render();
+        });
+
+        // ============================================================
+        // BOOT
+        // ============================================================
+        loadTerms();
+        loadAdminStatus();
+        render();
+        categoryFilterEl.value = 'all';
+
+        console.log('📦 СЦ Словарь загружен. Терминов:', terms.length);
+        console.log('👤 Админ-режим:', isAdmin ? 'включён' : 'выключен');
+    </script>
+</body>
+</html>
